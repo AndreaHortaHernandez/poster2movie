@@ -80,7 +80,37 @@ revisaron a mano en los carteles mostrados (sección 5).
 
 ## 2.2 Encuesta ciega (E12)
 
-*Pendiente: la encuesta está en curso con los compañeros del equipo; los resultados se agregarán aquí (con el reporte honesto de cualquier criterio donde gane el base).*
+Diseño: 20 películas × 3 carteles por película (base, nuestro final y el real, en orden aleatorio y con letras
+A/B/C sin pista de cuál es cuál), 6 evaluadores, escala 1–5. Las tres preguntas: *parece un cartel de película*
+(5 = sí), *corresponde a la historia* (5 = sí) y *deformidades* (**1 = ninguna, 5 = muchas: aquí menos es mejor**).
+La clave (qué letra era qué versión) se guardó aparte y no se compartió con los evaluadores. Cada evaluador calificó
+los 60 carteles (360 respuestas completas). Los "final" son lo que produce el sistema solo (semilla filtrada + segunda
+pasada, sin elegir a mano). Diferencias con IC95 % por bootstrap de 10 000 remuestreos sobre las 20 películas.
+
+| Versión | Parece cartel | Corresponde a la historia | Deformidades (↓ mejor) |
+|---|---|---|---|
+| Base (SD-Turbo) | 3.26 | 2.62 | 4.03 |
+| **Nuestro final** | **3.82** | **3.12** | **2.04** |
+| Cartel real | 4.17 | 3.79 | 1.25 |
+
+| Comparación | Parece cartel | Corresponde | Deformidades |
+|---|---|---|---|
+| Final − base | +0.57 [+0.25, +0.87] | +0.50 [+0.24, +0.77] | **−1.99 [−2.35, −1.61]** |
+| Final − real | −0.34 [−0.66, −0.02] | −0.67 [−0.96, −0.38] | +0.79 [+0.49, +1.12] |
+
+Lectura: el final se ve mejor que el base en los tres criterios y la diferencia no incluye el cero. **Pero no alcanza al
+cartel real en ninguno**: los reales siguen siendo mejores. En el criterio de deformidades, 71 % de los carteles del
+base se calificaron con 4–5 (muchas deformidades), contra 13 % del final y 2 % de los reales; y 68 % de los del final
+se calificaron con 1–2, contra 12 % del base y 98 % de los reales. El final mejora mucho las deformidades pero aún no
+llega al nivel de un cartel real.
+
+Limitaciones de la encuesta: solo **20 películas y 6 evaluadores**, todos conocidos del equipo (no es una muestra
+representativa); no hubo evaluadores independientes del equipo ni medida de acuerdo entre ellos. Los carteles reales
+se reconocen con facilidad: dos evaluadores les pusieron casi siempre la nota máxima y deformidades 1 (uno dio
+5.00 en las dos primeras preguntas y 1.00 en deformidades a todos los reales), mientras otro apenas los distinguió (3.30), de modo que
+las diferencias "final − real" son menos robustas que "final − base". Los 20 carteles incluyen los dos defectos que sabemos
+que el sistema deja pasar (*200 MPH*, *Inhabited Island*). Con 20 películas la encuesta es una evidencia limitada: la medición de
+generalización es la de test de la sección 2.
 
 ## 6. Recorrido por rol (experimentos de la fase 1, provisionales)
 
