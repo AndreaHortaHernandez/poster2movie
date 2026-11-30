@@ -16,3 +16,4 @@ gradio
 opencv-python-headless
 easyocr
 matplotlib
+mediapipe

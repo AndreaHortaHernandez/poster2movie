@@ -110,7 +110,14 @@ def activar(n=4, peso_penalizacion=0.5, anatomia=False, max_caras=2, intentos_ex
             # hasta 3 intentos con otra semilla y, si ninguno sirve, se queda la imagen sin redibujar.
             d0, final = cuentas[elegida][0], None
             for r in range(3):
-                intento = self.mejorar(mejor, generos, resena, semilla + 7919 * r)
+                try:
+                    intento = self.mejorar(mejor, generos, resena, semilla + 7919 * r)
+                except torch.cuda.OutOfMemoryError:
+                    # Sin memoria ni con mosaicos (p. ej. otros módulos más pesados en la misma GPU):
+                    # se conserva el cartel sin redibujar en vez de tronar la demo.
+                    torch.cuda.empty_cache()
+                    d1 = d0 + 1
+                    break
                 d1 = an.revisar(intento.resize((512, 768)), max_caras)[0]
                 if d1 <= d0:
                     final = intento

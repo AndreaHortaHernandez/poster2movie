@@ -197,7 +197,10 @@ de fuentes temporal por defecto y descarga automática al primer uso.
   **Demo completa en una T4 gratuita** (clasificador + Qwen3-VL-2B + SDXL-Turbo, filtro y segunda pasada, título con OCR
   en CPU): en 5 corridas seguidas salieron los 5 carteles (768×1152), con **pico asignado de 14.69 GB y reservado de
   15.25 GB** (la T4 ofrece 14.56 GiB ≈ 15.6 GB) y ~48 s por cartel de punta a punta (la primera vez, 67 s por la carga).
-  Cabe, pero con ~1 GB de margen y con `expandable_segments`; la primera versión sin esa protección se quedó sin memoria
+  Se midió con el clasificador y el reseñador que había en `main` en ese momento (los del equipo base); **si otro equipo
+  entrega un módulo más pesado, el margen de ~1 GB puede no alcanzar y hay que volver a medir**. Por eso la demo no se
+  cae por memoria: `cartel.mejorar` libera caché y usa mosaicos, y si aun así no cabe `mejor_de_n` conserva el cartel sin
+  segunda pasada. Cabe, pero con ~1 GB de margen y con `expandable_segments`; la primera versión sin esa protección se quedó sin memoria
   en la segunda corrida (OOM en el decodificador del VAE a 768×1152). `cartel.mejorar` libera caché y, si aun así no
   cabe, decodifica por mosaicos. Si falla en la máquina de alguien, `P2M_SIN_HIRES=1` apaga la segunda pasada
   (menos memoria y tiempo, más defectos).

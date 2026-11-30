@@ -14,6 +14,7 @@ os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 os.environ.setdefault("P2M_OCR_GPU", "0")
 
 import gradio as gr
+import torch
 
 from p2m.cartel import Cartelista
 from p2m.clasificador import Clasificador
@@ -28,10 +29,15 @@ cartelista = Cartelista()
 # Carteles sin caras/manos de más: primera semilla limpia (hasta 6) + segunda pasada a 768x1152.
 # P2M_SIN_HIRES=1 omite la segunda pasada (menos memoria y tiempo); P2M_SIN_FILTRO=1 apaga ambas.
 if os.environ.get("P2M_SIN_FILTRO") != "1":
-    from p2m import mejor_de_n
+    try:
+        import mediapipe  # noqa: F401  (se importa ya para avisar aquí y no al primer cartel)
+        from p2m import mejor_de_n
 
-    mejor_de_n.activar(n=6, anatomia=True, max_caras=2, usar_clip=False,
-                       hires=os.environ.get("P2M_SIN_HIRES") != "1")
+        mejor_de_n.activar(n=6, anatomia=True, max_caras=2, usar_clip=False,
+                           hires=os.environ.get("P2M_SIN_HIRES") != "1")
+    except Exception as error:  # p. ej. falta mediapipe (pip install -r requirements.txt) o no hay red
+        print(f"AVISO: filtro de anatomía desactivado ({type(error).__name__}: {error}). "
+              "La demo sigue con el cartel normal.")
 
 
 def procesar(cartel, semilla, titulo):
@@ -42,6 +48,8 @@ def procesar(cartel, semilla, titulo):
     generos = clasificacion["generos"]
     probabilidades = {GENEROS_ES[g]: p for g, p in clasificacion["probabilidades"].items()}
     resena = resenador.generar(cartel, generos)
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()  # libera lo que sobró de la reseña antes de dibujar
     nuevo = cartelista.generar(generos, resena, semilla=int(semilla), titulo=(titulo or "").strip() or None)
     return ", ".join(GENEROS_ES[g] for g in generos), probabilidades, resena, nuevo
 
