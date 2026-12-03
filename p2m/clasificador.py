@@ -69,8 +69,9 @@ def ruta_modelo_base():
 #   {"tag": "v0.2.0", "archivo": "<experimento>.pt", "sha256": "<opcional, se verifica>"}
 REPO_CLASIFICADOR = "11909/Poster2Movie-Clasificador"
 RELEASE_CLASIFICADOR: dict | None = {
-    "tag": "v0.1.0", "archivo": "base.pt",  # la base reproducida en el repo del clasificador (F1 macro test 0.537)
-    "sha256": "99d0b790b7e382814082000b7e5ca84bb02a6840df8a1f256e81bc41d4088785",
+    "tag": "v0.4.0",
+    "archivo": "D3_l14_mapdeb_semillas_u.pt",
+    "sha256": "5e45cfd8d55b96be7fffca9bac9ed0d7654a1d226e39ee40aee4defee97ad2fc",
 }
 
 
