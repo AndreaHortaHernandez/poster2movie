@@ -1,0 +1,8 @@
+﻿archivo,contenido,filas
+01_base_vs_cada_intento.csv,"Tabla principal: la base contra cada intento, ronda por ronda, con diferencias y si entró al modelo",50
+02_test_por_genero.csv,"Los 17 géneros en test: precisión, recall, F1 y umbral de la base y de cada release",17
+03_intervalos_bootstrap.csv,Intervalos de 95 % (bootstrap pareado por franquicia) contra v0.4.0,30
+04_techo_humano_por_genero.csv,Acuerdo entre personas (kappa) y F1 de personas y modelos en cada género,17
+05_estado_de_las_tareas.csv,"Estado de las tareas 1 a 6 de la integración, con su evidencia",6
+06_prueba_de_la_demo.csv,La prueba de la demo en Colab (tarea 3) y cómo sabemos qué modelo usó,6
+07_todas_las_corridas.csv,"Cada evaluación registrada en el repo del clasificador (77), con fecha y commit",77
