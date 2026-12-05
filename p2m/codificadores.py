@@ -17,7 +17,7 @@ nombres `<codificador>__<variante>`:
 
 Los ensambles y el apilamiento (varias cabezas) están en p2m/combinado.py.
 
-Hoy existe: clip_b32 + centro (CLIP ViT-B/32, recorte central de 224 px).
+Hoy existen: clip_b32 y clip_l14 + centro (CLIP ViT-B/32 y ViT-L/14, recorte central).
 """
 
 from functools import lru_cache
@@ -28,6 +28,7 @@ import torch
 # id corto -> id en Hugging Face (igual que en el repo del clasificador)
 CODIFICADORES = {
     "clip_b32": "openai/clip-vit-base-patch32",
+    "clip_l14": "openai/clip-vit-large-patch14",
 }
 VARIANTES = ["centro"]
 DISPOSITIVO = "cuda" if torch.cuda.is_available() else "cpu"

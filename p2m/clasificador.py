@@ -120,6 +120,7 @@ def construir_cabeza(arquitectura: dict | None, entrada: int, salida: int) -> to
 
     {"tipo": "lineal"}                      capa lineal entrada -> salida (la base)
     {"tipo": "mlp", "ocultas": [512, 256]}  MLP con ReLU y dropout entre capas
+    También admite "activacion": "gelu" y "layernorm": True en cada bloque oculto.
 
     Un .pt sin arquitectura (los anteriores a este cambio) es lineal. Si un equipo
     necesita otra forma, agrega aquí su tipo: el evaluador y la demo lo reconstruyen solos."""
@@ -127,9 +128,16 @@ def construir_cabeza(arquitectura: dict | None, entrada: int, salida: int) -> to
     if arquitectura["tipo"] == "lineal":
         return torch.nn.Linear(entrada, salida)
     if arquitectura["tipo"] == "mlp":
+        activacion = arquitectura.get("activacion", "relu")
+        activaciones = {"relu": torch.nn.ReLU, "gelu": torch.nn.GELU}
+        if activacion not in activaciones:
+            raise ValueError(f"Activación desconocida: {activacion}")
         capas, anterior = [], entrada
         for oculta in arquitectura["ocultas"]:
-            capas += [torch.nn.Linear(anterior, oculta), torch.nn.ReLU(),
+            capas.append(torch.nn.Linear(anterior, oculta))
+            if arquitectura.get("layernorm", False):
+                capas.append(torch.nn.LayerNorm(oculta))
+            capas += [activaciones[activacion](),
                       torch.nn.Dropout(arquitectura.get("dropout", 0.2))]
             anterior = oculta
         return torch.nn.Sequential(*capas, torch.nn.Linear(anterior, salida))

@@ -45,13 +45,14 @@ de `embeddings` con que se entrenó. Se reconstruye con `construir_cabeza` / `ca
 ```python
 {"tipo": "lineal"}                       # la base
 {"tipo": "mlp", "ocultas": [512, 256]}   # MLP con ReLU y dropout (opcional "dropout")
+{"tipo": "mlp", "ocultas": [512, 256], "activacion": "gelu", "layernorm": true, "dropout": 0.5}
 ```
 
 - Los `.pt` anteriores (sin esos campos) siguen funcionando: se tratan como lineales con CLIP B/32.
-- Para un equipo que quiera otra forma, agrega su tipo en `construir_cabeza`; el evaluador y
-  la demo la reconstruyen sin más cambios.
-- `Clasificador(...)` usa el CLIP guardado en el `.pt`; `evaluar_clasificador` usa los vectores
-  guardados en el `.pt` (`cargar_split(split, embeddings)`).
+- El MLP admite GELU y LayerNorm opcionales; sin esas opciones conserva ReLU y las llaves de los
+  checkpoints previos.
+- `Clasificador(...)` usa el CLIP guardado en el `.pt` y `evaluar_clasificador` usa los vectores
+  guardados (`cargar_split(split, embeddings)`).
 
 **Cómo usarlo (equipo del clasificador).** Al entrenar una variante, guardar en el `.pt`:
 `{"modelo_clip": ..., "embeddings": "<archivo.npz>", "arquitectura": {...}, "generos": ..., "capa": ..., "umbrales": ...}`.
@@ -108,12 +109,12 @@ un archivo de vectores precalculado.
 **Cambio.**
 - `p2m/codificadores.py` (nuevo): copia de la parte de inferencia de
   `clasificador/codificadores.py` del repo del clasificador (commit 1853825), con
-  `crear_codificador("clip_b32__centro")`. Con varios `vectores`, los concatena en el orden
+  `crear_codificador("clip_b32__centro")` y soporte actual para `clip_l14__centro`
+  (`openai/clip-vit-large-patch14`). Con varios `vectores`, los concatena en el orden
   del `.pt`, que es como entrena `clasificador.datos.cargar_split`; si dos variantes usan el
   mismo modelo, se carga una sola vez (memoria de la T4). Un codificador que no esté copiado
   da un error claro. **Al agregar codificadores o variantes allá, hay que traerlos aquí.**
-  Las cabezas (`lineal`, `mlp`) ya eran iguales en los dos repos; si agregan otra, se copia a
-  `construir_cabeza`.
+  La cabeza MLP también reconstruye las opciones GELU y LayerNorm del modelo L/14.
 - `Clasificador(ruta)`: si el `.pt` trae `vectores`, usa esos codificadores; si no, hace
   exactamente lo de antes. `predecir` no cambia.
 - `Clasificador()` sin ruta usa el release fijado en `RELEASE_CLASIFICADOR`
