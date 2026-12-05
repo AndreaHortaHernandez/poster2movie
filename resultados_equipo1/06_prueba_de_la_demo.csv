@@ -1,0 +1,7 @@
+﻿prueba,dato,valor
+Cartel: The Avengers (Los Vengadores),Géneros elegidos,"Acción, Aventura, Ciencia ficción"
+Cartel: The Avengers (Los Vengadores),Probabilidades (5 más altas),"Acción 95 %, Aventura 91 %, Ciencia ficción 87 %, Fantasía 76 %, Comedia 38 %"
+Cartel: The Avengers (Los Vengadores),Sinopsis generada,Sí (en inglés)
+Cartel: The Avengers (Los Vengadores),Cartel nuevo,Sí (semilla 0)
+¿Qué modelo usó?,Umbral de Fantasía en base / v0.4.0,0.83 / 0.40
+¿Qué modelo usó?,Conclusión,"Base: Fantasía tuvo 76 %, que pasa el umbral de v0.4.0 (0.40) pero no el del base (0.83), y no se eligió"

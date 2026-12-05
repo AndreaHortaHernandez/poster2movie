@@ -41,8 +41,7 @@ def muestra_test(cuantos: int) -> list[dict]:
     los equipos agregan películas, y se ordenan por un hash del id (no por un shuffle,
     que cambia si cambia el conjunto). Así reconstruir el dataset con películas nuevas
     no cambia la muestra."""
-    meta = datos.metadata("test")
-    candidatas = meta.loc[meta["fuente"] == "base", "id"].tolist()
+    candidatas = datos.metadata("test", solo_base=True)["id"].tolist()
     candidatas.sort(key=lambda i: hashlib.md5(f"{SEMILLA}-{i}".encode()).hexdigest())
     ids = set(candidatas[:cuantos])
     columnas = ["id", "title", "generos", "overview", "imagen"]
@@ -52,6 +51,8 @@ def muestra_test(cuantos: int) -> list[dict]:
 def evaluar(modelo=MODELO_RESENA, nombre="base", cuantos=200, generos="reales") -> pd.DataFrame:
     from bert_score import score as bert_score
     from rouge_score import rouge_scorer
+
+    config.comprobar_salidas()  # antes de generar: si no se pueden guardar los resultados, que avise ya
 
     peliculas = muestra_test(cuantos)
     resenador = Resenador(modelo)
