@@ -14,3 +14,7 @@ bert-score
 gradio
 peft
 torchao>=0.16.0
+opencv-python-headless
+easyocr
+matplotlib
+mediapipe
