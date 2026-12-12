@@ -3,11 +3,13 @@ Demo de Poster2Movie con tema de cine: taquilla, sala de proyección, marquesina
 
     python -m p2m.demo_cine                    # en Colab imprime un link público (gradio.live)
     P2M_DEMO_SIMULADA=1 python -m p2m.demo_cine  # sin modelos ni GPU: solo para ver la interfaz
-    P2M_SIN_HIRES=0 python -m p2m.demo_cine      # con la segunda pasada del cartel (768x1152)
+    P2M_SIN_HIRES=1 python -m p2m.demo_cine      # fuerza el cartel sin segunda pasada
+    P2M_SIN_HIRES=0 python -m p2m.demo_cine      # fuerza la segunda pasada aunque la GPU sea chica
 
 Hecha para presentar: no debe tronar. Por eso, a diferencia de `p2m/demo.py`:
-  * La segunda pasada del cartel viene APAGADA: con los tres modelos finales no cabe bien en una T4
-    (F1 de género 0.575 sin ella contra 0.576 con ella; el cartel sale a 512x768).
+  * La segunda pasada del cartel (768x1152, se nota mucho en caras y detalle) se prende sola si la
+    GPU tiene 20 GB o más (Colab Pro: L4 o A100). En una T4 (15 GB) viene apagada porque con los tres
+    modelos finales no cabe bien; el cartel sale a 512x768.
   * Si un paso se queda sin memoria, libera y lo reintenta en modo ligero (reseña sin MBR); si aun así
     falla, muestra lo que sí salió con un aviso, en vez de un error.
 
@@ -23,7 +25,19 @@ import random
 from pathlib import Path
 
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
-os.environ.setdefault("P2M_SIN_HIRES", "1")  # ver arriba; P2M_SIN_HIRES=0 la prende
+
+
+def _gpu_grande(minimo_gb=20):
+    try:
+        import torch
+
+        return torch.cuda.is_available() and torch.cuda.get_device_properties(0).total_memory >= minimo_gb * 1e9
+    except Exception:
+        return False
+
+
+# Segunda pasada: sola en GPUs de 20 GB o más; P2M_SIN_HIRES=0/1 lo decide a mano (ver arriba).
+os.environ.setdefault("P2M_SIN_HIRES", "0" if _gpu_grande() else "1")
 
 import gradio as gr
 from PIL import Image, ImageEnhance, ImageFilter, ImageOps
@@ -45,6 +59,11 @@ else:
     from p2m.clasificador import Clasificador
     from p2m.resena import Resenador
 
+    import torch
+
+    _gpu = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "sin GPU"
+    print(f"GPU: {_gpu}. Segunda pasada del cartel: "
+          f"{'NO (512x768)' if os.environ['P2M_SIN_HIRES'] == '1' else 'SÍ (768x1152)'}")
     print("Cargando los tres modelos (la primera vez se descargan, ~8 GB)...")
     clasificador = Clasificador()
     resenador = Resenador()
