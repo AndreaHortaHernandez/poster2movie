@@ -29,6 +29,7 @@ cartel ──► 1. Clasificador ──► géneros ──┐
 | `resena.py` / `evaluar_resena.py` | Módulo 2 y sus métricas (ROUGE-L, BERTScore) |
 | `cartel.py` / `evaluar_cartel.py` | Módulo 3 y sus métricas (CLIPScore, F1 de género) |
 | `demo.py` | Demo con Gradio |
+| `demo_cine.py` | Demo con tema de cine (taquilla, marquesina, métricas y créditos): `python -m p2m.demo_cine`; sin GPU, `P2M_DEMO_SIMULADA=1` para ver solo la interfaz |
 
 ### Punto de partida (métricas del sistema base en test)
 
