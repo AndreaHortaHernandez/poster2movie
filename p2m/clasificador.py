@@ -25,6 +25,11 @@ Para los demás módulos, la interfaz es:
 """
 
 import argparse
+import hashlib
+import os
+import urllib.request
+import warnings
+from pathlib import Path
 
 import numpy as np
 import pyarrow.parquet as pq
@@ -55,6 +60,58 @@ def ruta_modelo_base():
     return ruta
 
 
+# =========================================================
+# MODELO DEL EQUIPO DEL CLASIFICADOR (releases de su repo)
+# =========================================================
+# El modelo que usa `Clasificador()` (la demo y evaluar_resena --generos predichos).
+# Se descarga del release de GitHub de ese tag a una caché local, una sola vez.
+# Para cambiar de modelo se cambia este valor en un PR. None = el clasificador base.
+#   {"tag": "v0.2.0", "archivo": "<experimento>.pt", "sha256": "<opcional, se verifica>"}
+REPO_CLASIFICADOR = "11909/Poster2Movie-Clasificador"
+RELEASE_CLASIFICADOR: dict | None = {
+    "tag": "v0.4.0",
+    "archivo": "D3_l14_mapdeb_semillas_u.pt",
+    "sha256": "5e45cfd8d55b96be7fffca9bac9ed0d7654a1d226e39ee40aee4defee97ad2fc",
+}
+
+
+def carpeta_cache() -> Path:
+    """Dónde se guardan los .pt descargados: P2M_CACHE o ~/.cache/poster2movie."""
+    return Path(os.environ.get("P2M_CACHE", Path.home() / ".cache" / "poster2movie"))
+
+
+def _sha256(ruta: Path) -> str:
+    return hashlib.sha256(ruta.read_bytes()).hexdigest()
+
+
+def descargar_release(tag: str, archivo: str, sha256: str | None = None) -> Path:
+    """El .pt `archivo` del release `tag` del repo del clasificador (de la caché si ya está)."""
+    destino = carpeta_cache() / "clasificador" / tag / archivo
+    if not destino.exists():
+        url = f"https://github.com/{REPO_CLASIFICADOR}/releases/download/{tag}/{archivo}"
+        print(f"Descargando el clasificador {tag} de {url}")
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        temporal = destino.with_suffix(".descargando")
+        urllib.request.urlretrieve(url, temporal)
+        temporal.replace(destino)  # así una descarga cortada no queda como archivo bueno
+    if sha256 and _sha256(destino) != sha256:
+        destino.unlink()
+        raise ValueError(f"El .pt descargado de {tag} no coincide con el sha256 esperado.")
+    return destino
+
+
+def ruta_modelo_clasificador() -> Path:
+    """El .pt que carga `Clasificador()` por defecto: el release fijado en RELEASE_CLASIFICADOR.
+    Si no hay release fijado, o no se puede descargar (sin red y sin caché), el base de siempre."""
+    if RELEASE_CLASIFICADOR:
+        try:
+            return descargar_release(**RELEASE_CLASIFICADOR)
+        except (OSError, ValueError) as error:
+            warnings.warn(f"AVISO: no pude obtener el clasificador {RELEASE_CLASIFICADOR['tag']} ({error}). "
+                          "Se usa el clasificador BASE.", stacklevel=2)
+    return config.buscar(MODELO_BASE)
+
+
 ARQUITECTURA_BASE = {"tipo": "lineal"}
 
 
@@ -63,6 +120,7 @@ def construir_cabeza(arquitectura: dict | None, entrada: int, salida: int) -> to
 
     {"tipo": "lineal"}                      capa lineal entrada -> salida (la base)
     {"tipo": "mlp", "ocultas": [512, 256]}  MLP con ReLU y dropout entre capas
+    También admite "activacion": "gelu" y "layernorm": True en cada bloque oculto.
 
     Un .pt sin arquitectura (los anteriores a este cambio) es lineal. Si un equipo
     necesita otra forma, agrega aquí su tipo: el evaluador y la demo lo reconstruyen solos."""
@@ -70,9 +128,16 @@ def construir_cabeza(arquitectura: dict | None, entrada: int, salida: int) -> to
     if arquitectura["tipo"] == "lineal":
         return torch.nn.Linear(entrada, salida)
     if arquitectura["tipo"] == "mlp":
+        activacion = arquitectura.get("activacion", "relu")
+        activaciones = {"relu": torch.nn.ReLU, "gelu": torch.nn.GELU}
+        if activacion not in activaciones:
+            raise ValueError(f"Activación desconocida: {activacion}")
         capas, anterior = [], entrada
         for oculta in arquitectura["ocultas"]:
-            capas += [torch.nn.Linear(anterior, oculta), torch.nn.ReLU(),
+            capas.append(torch.nn.Linear(anterior, oculta))
+            if arquitectura.get("layernorm", False):
+                capas.append(torch.nn.LayerNorm(oculta))
+            capas += [activaciones[activacion](),
                       torch.nn.Dropout(arquitectura.get("dropout", 0.2))]
             anterior = oculta
         return torch.nn.Sequential(*capas, torch.nn.Linear(anterior, salida))
@@ -115,8 +180,8 @@ def calcular_embeddings() -> None:
     Se guarda un pedazo por cada archivo del dataset (carpeta embeddings_partes/):
     si Colab se desconecta, al volver a correrlo continúa donde se quedó. En GPU
     tarda ~20-30 min; en CPU (si no hay cuota de GPU), ~1.5-2 h."""
+    destino = config.comprobar_salidas() / NOMBRE_EMBEDDINGS
     codificador = CodificadorCLIP()
-    destino = config.carpeta_salidas() / NOMBRE_EMBEDDINGS
     partes = destino.parent / "embeddings_partes"
     partes.mkdir(parents=True, exist_ok=True)
     archivos = datos.archivos()
@@ -140,11 +205,12 @@ def calcular_embeddings() -> None:
     print(f"Guardados {sum(len(g['ids']) for g in guardados)} vectores en {destino}")
 
 
-def cargar_split(split: str, embeddings: str = NOMBRE_EMBEDDINGS) -> tuple[np.ndarray, np.ndarray, list[int]]:
-    """(vectores, etiquetas 0/1, ids) de un split."""
+def cargar_split(split: str, embeddings: str = NOMBRE_EMBEDDINGS,
+                 solo_base: bool = False) -> tuple[np.ndarray, np.ndarray, list[int]]:
+    """(vectores, etiquetas 0/1, ids) de un split. `solo_base`: solo películas del dataset base."""
     guardado = np.load(ruta_embeddings(embeddings))
     fila_de = {int(i): n for n, i in enumerate(guardado["ids"])}
-    meta = datos.metadata(split)
+    meta = datos.metadata(split, solo_base)
     meta = meta[meta["id"].isin(fila_de)]
     x = guardado["vectores"][[fila_de[i] for i in meta["id"]]]
     y = np.array([datos.vector_generos(list(g)) for g in meta["generos"]])
@@ -171,6 +237,7 @@ def aplicar_umbrales(probabilidades: np.ndarray, umbrales: np.ndarray) -> np.nda
 
 
 def entrenar(epocas: int = 200, tasa: float = 1e-3, paciencia: int = 10) -> None:
+    config.comprobar_salidas()  # antes de entrenar: si no se puede guardar, que avise ya
     x_train, y_train, _ = cargar_split("train")
     x_val, y_val, _ = cargar_split("val")
     print(f"train: {len(x_train)} | val: {len(x_val)}")
@@ -223,18 +290,42 @@ def entrenar(epocas: int = 200, tasa: float = 1e-3, paciencia: int = 10) -> None
 
 
 class Clasificador:
-    """Interfaz que usan la demo y los demás módulos."""
+    """Interfaz que usan la demo y los demás módulos.
+
+    Clasificador()          el release fijado en RELEASE_CLASIFICADOR (o el base si no hay)
+    Clasificador(ruta)      un .pt en particular
+
+    Acepta tres formatos de .pt:
+    - el del repo principal (sin `vectores`): CLIP `modelo_clip` + la cabeza, como siempre;
+    - un experimento del repo del clasificador (con `vectores`): cada codificador de esa lista
+      (p2m/codificadores.py), con sus vectores concatenados en ese orden, + la cabeza;
+    - un combinado del repo del clasificador (`tipo: combinado`): ensamble y/o apilamiento de
+      varias cabezas (p2m/combinado.py). Cada codificador se carga una sola vez."""
 
     def __init__(self, ruta=None):
-        ruta = ruta or config.buscar(MODELO_BASE)
+        ruta = ruta or ruta_modelo_clasificador()
         guardado = torch.load(ruta, map_location="cpu", weights_only=False)
         self.generos = guardado["generos"]
         self.umbrales = np.asarray(guardado["umbrales"])
-        modelo_clip = guardado.get("modelo_clip", MODELO_CLIP)
-        self.codificador = CodificadorCLIP(modelo_clip)
-        self.capa = cargar_cabeza(guardado, self.codificador.modelo.config.projection_dim)
+        self.combinado = None
+        if guardado.get("vectores") or guardado.get("tipo") == "combinado":
+            from p2m import combinado
+            from p2m.codificadores import crear_codificador
+
+            self.combinado = combinado.como_combinado(guardado)
+            self.codificadores = {v: crear_codificador(v) for v in self.combinado["vectores"]}
+            self.cabezas = combinado.cargar_cabezas(self.combinado, {v: c.dim for v, c in self.codificadores.items()})
+            self.etapa2 = combinado.cargar_etapa2(self.combinado)
+        else:
+            self.codificador = CodificadorCLIP(guardado.get("modelo_clip", MODELO_CLIP))
+            self.capa = cargar_cabeza(guardado, self.codificador.modelo.config.projection_dim)
 
     def probabilidades(self, imagenes) -> np.ndarray:
+        if self.combinado is not None:
+            from p2m import combinado
+
+            vectores = {v: c.codificar(imagenes) for v, c in self.codificadores.items()}
+            return combinado.probabilidades(self.combinado, self.cabezas, self.etapa2, vectores)
         vectores = torch.tensor(self.codificador.codificar(imagenes))
         with torch.no_grad():
             return torch.sigmoid(self.capa(vectores)).numpy()

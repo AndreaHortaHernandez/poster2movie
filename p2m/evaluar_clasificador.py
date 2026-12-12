@@ -1,6 +1,10 @@
 """
 Evaluación del clasificador en el split de TEST (siempre el mismo para todos).
 
+Solo se usan las películas de test del dataset BASE (fuente == "base"), igual que la reseña y
+el cartel: las que agregan los equipos (~10 % cae en test) no entran, así el F1 macro se sigue
+comparando contra el 0.537 de la base aunque se reconstruya el dataset.
+
 Métricas (multi-etiqueta, 17 géneros):
 - F1 macro: promedio del F1 de cada género sin pesar por frecuencia. Es la
   principal: si el modelo ignora Western o Guerra, baja.
@@ -16,6 +20,11 @@ Uso:
     python -m p2m.evaluar_clasificador                       # el modelo base
     python -m p2m.evaluar_clasificador --modelo mi.pt --nombre equipoX_v2
 
+Si el .pt trae un archivo de vectores (`embeddings`) que existe, se evalúa con esos vectores
+(segundos). Si no (modelos del repo del clasificador con varios codificadores, o vectores
+que no están en esta máquina), se codifica cada cartel de test con el Clasificador
+completo: mismas películas y mismas métricas, pero tarda minutos (en GPU).
+
 Guarda en <carpeta de salidas>/resultados/clasificador/<nombre>_metricas.csv y <nombre>_por_genero.csv.
 """
 
@@ -26,10 +35,45 @@ import pandas as pd
 import torch
 from sklearn.metrics import accuracy_score, average_precision_score, f1_score, precision_recall_fscore_support
 
-from p2m import config
-from p2m.clasificador import MODELO_BASE, NOMBRE_EMBEDDINGS, aplicar_umbrales, cargar_cabeza, cargar_split
+from p2m import config, datos
+from p2m.clasificador import (LOTE, MODELO_BASE, NOMBRE_EMBEDDINGS, Clasificador, aplicar_umbrales,
+                              cargar_cabeza, cargar_split, ruta_embeddings)
 
 RESULTADOS = config.carpeta_salidas() / "resultados" / "clasificador"
+
+
+def probabilidades_con_vectores(guardado: dict, embeddings: str) -> tuple[np.ndarray, np.ndarray]:
+    """Rápido: la cabeza sobre los vectores ya calculados de test (el camino de siempre)."""
+    x, y, _ = cargar_split("test", embeddings, solo_base=True)
+    capa = cargar_cabeza(guardado, x.shape[1])
+    with torch.no_grad():
+        return torch.sigmoid(capa(torch.tensor(x))).numpy(), y
+
+
+def probabilidades_codificando(ruta_modelo) -> tuple[np.ndarray, np.ndarray]:
+    """Lento: cada cartel de test pasa por el Clasificador completo (codificador + cabeza).
+    Para los .pt que no tienen un solo archivo de vectores (varios codificadores,
+    `embeddings = None`) o cuyos vectores no están en esta máquina."""
+    clasificador = Clasificador(ruta_modelo)
+    generos = datos.metadata("test", solo_base=True).set_index("id")["generos"]
+    prob, y, lote = [], [], []
+
+    def procesar():
+        prob.append(clasificador.probabilidades([datos.abrir_cartel(f["imagen"]) for f in lote]))
+        y.extend(datos.vector_generos(list(generos[f["id"]])) for f in lote)
+        lote.clear()
+
+    for fila in datos.peliculas("test", columnas=["id", "imagen"]):
+        if fila["id"] not in generos.index:  # película agregada por un equipo: no entra al test
+            continue
+        lote.append(fila)
+        if len(lote) == LOTE:
+            procesar()
+            if len(y) % (LOTE * 20) == 0:
+                print(f"{len(y)} carteles de test codificados", flush=True)
+    if lote:
+        procesar()
+    return np.concatenate(prob), np.array(y)
 
 
 def metricas(y: np.ndarray, prediccion: np.ndarray, probabilidades: np.ndarray | None) -> dict:
@@ -43,17 +87,25 @@ def metricas(y: np.ndarray, prediccion: np.ndarray, probabilidades: np.ndarray |
 
 
 def evaluar(ruta_modelo=None, nombre="base") -> pd.DataFrame:
+    config.comprobar_salidas()
     ruta_modelo = ruta_modelo or config.buscar(MODELO_BASE)
     guardado = torch.load(ruta_modelo, map_location="cpu", weights_only=False)
-    embeddings = guardado.get("embeddings", NOMBRE_EMBEDDINGS)  # el modelo dice con qué vectores se entrenó
-    x, y, _ = cargar_split("test", embeddings)
-    capa = cargar_cabeza(guardado, x.shape[1])
-    with torch.no_grad():
-        prob = torch.sigmoid(capa(torch.tensor(x))).numpy()
+    # El modelo dice con qué vectores se entrenó. None = varios codificadores (repo del clasificador).
+    # Un combinado (ensamble/apilamiento, varias cabezas) siempre pasa por el Clasificador completo.
+    embeddings = None if guardado.get("tipo") == "combinado" else guardado.get("embeddings", NOMBRE_EMBEDDINGS)
+    if embeddings and ruta_embeddings(embeddings).exists():
+        prob, y = probabilidades_con_vectores(guardado, embeddings)
+        _, y_train, _ = cargar_split("train", embeddings)
+    else:
+        print(f"Sin vectores precalculados ({embeddings}): se codifican los carteles de test (más lento).")
+        prob, y = probabilidades_codificando(ruta_modelo)
+        y_train = np.array([datos.vector_generos(list(g)) for g in datos.metadata("train")["generos"]])
     prediccion = aplicar_umbrales(prob, np.asarray(guardado["umbrales"]))
+    fuera = len(datos.metadata("test")) - len(y)
+    print(f"Test: {len(y)} películas del dataset base"
+          + (f" ({fuera} de los equipos no entran)." if fuera else "."))
 
     # Línea base trivial: a todos los carteles, los 2 géneros más comunes en train.
-    _, y_train, _ = cargar_split("train", embeddings)
     comunes = np.argsort(-y_train.sum(axis=0))[:2]
     trivial = np.zeros_like(y)
     trivial[:, comunes] = 1

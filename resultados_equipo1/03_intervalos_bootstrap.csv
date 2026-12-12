@@ -1,0 +1,31 @@
+﻿comparacion,modelo,referencia,metrica,valor,ic95_inf,ic95_sup,diferencia,dif_ic95_inf,dif_ic95_sup,prob_de_ser_mejor,cruza_cero,archivo
+Ronda 4: ASL contra v0.4.0,D6_asl_semillas_u,D3_l14_mapdeb_semillas_u,Misterio,0.3572,0.3114,0.4033,-0.0110,-0.0331,0.0075,0.1415,Sí,resultados/E_comparacion_intervalos.csv
+Ronda 4: ASL contra v0.4.0,D6_asl_semillas_u,D3_l14_mapdeb_semillas_u,Historia,0.4698,0.4121,0.5242,-0.0083,-0.0339,0.0171,0.2710,Sí,resultados/E_comparacion_intervalos.csv
+Ronda 4: ASL contra v0.4.0,D6_asl_semillas_u,D3_l14_mapdeb_semillas_u,Fantasía,0.4965,0.4463,0.5429,0.0121,-0.0019,0.0269,0.9505,Sí,resultados/E_comparacion_intervalos.csv
+Ronda 4: ASL contra v0.4.0,D6_asl_semillas_u,D3_l14_mapdeb_semillas_u,Crimen,0.4849,0.4497,0.5201,-0.0067,-0.0193,0.0077,0.1485,Sí,resultados/E_comparacion_intervalos.csv
+Ronda 4: ASL contra v0.4.0,D6_asl_semillas_u,D3_l14_mapdeb_semillas_u,débiles,0.4521,0.4273,0.4771,-0.0035,-0.0132,0.0057,0.2355,Sí,resultados/E_comparacion_intervalos.csv
+Ronda 4: ASL contra v0.4.0,D6_asl_semillas_u,D3_l14_mapdeb_semillas_u,F1 macro,0.6178,0.6065,0.6288,-0.0003,-0.0050,0.0044,0.4470,Sí,resultados/E_comparacion_intervalos.csv
+Ronda 4: ASL contra v0.4.0,D6_aslc10_semillas_u,D3_l14_mapdeb_semillas_u,Misterio,0.3674,0.3219,0.4115,-0.0007,-0.0192,0.0171,0.4590,Sí,resultados/E_comparacion_intervalos.csv
+Ronda 4: ASL contra v0.4.0,D6_aslc10_semillas_u,D3_l14_mapdeb_semillas_u,Historia,0.4649,0.4101,0.5187,-0.0132,-0.0337,0.0063,0.0950,Sí,resultados/E_comparacion_intervalos.csv
+Ronda 4: ASL contra v0.4.0,D6_aslc10_semillas_u,D3_l14_mapdeb_semillas_u,Fantasía,0.4958,0.4472,0.5416,0.0114,-0.0046,0.0277,0.9155,Sí,resultados/E_comparacion_intervalos.csv
+Ronda 4: ASL contra v0.4.0,D6_aslc10_semillas_u,D3_l14_mapdeb_semillas_u,Crimen,0.4786,0.4442,0.5145,-0.0131,-0.0270,0.0022,0.0420,Sí,resultados/E_comparacion_intervalos.csv
+Ronda 4: ASL contra v0.4.0,D6_aslc10_semillas_u,D3_l14_mapdeb_semillas_u,débiles,0.4517,0.4283,0.4758,-0.0039,-0.0118,0.0043,0.1785,Sí,resultados/E_comparacion_intervalos.csv
+Ronda 4: ASL contra v0.4.0,D6_aslc10_semillas_u,D3_l14_mapdeb_semillas_u,F1 macro,0.6192,0.6078,0.6303,0.0012,-0.0040,0.0061,0.6860,Sí,resultados/E_comparacion_intervalos.csv
+"Rondas 3 y 4: v0.3.0, paro por mAP y ensamble de criterios contra v0.4.0",B_l14_semillas_u,D3_l14_mapdeb_semillas_u,Misterio,0.3650,0.3183,0.4136,-0.0031,-0.0282,0.0207,0.4125,Sí,resultados/P_comparacion_intervalos.csv
+"Rondas 3 y 4: v0.3.0, paro por mAP y ensamble de criterios contra v0.4.0",B_l14_semillas_u,D3_l14_mapdeb_semillas_u,Historia,0.4557,0.3964,0.5142,-0.0224,-0.0544,0.0108,0.0860,Sí,resultados/P_comparacion_intervalos.csv
+"Rondas 3 y 4: v0.3.0, paro por mAP y ensamble de criterios contra v0.4.0",B_l14_semillas_u,D3_l14_mapdeb_semillas_u,Fantasía,0.4953,0.4480,0.5408,0.0109,-0.0055,0.0282,0.8965,Sí,resultados/P_comparacion_intervalos.csv
+"Rondas 3 y 4: v0.3.0, paro por mAP y ensamble de criterios contra v0.4.0",B_l14_semillas_u,D3_l14_mapdeb_semillas_u,Crimen,0.4805,0.4453,0.5142,-0.0111,-0.0253,0.0039,0.0850,Sí,resultados/P_comparacion_intervalos.csv
+"Rondas 3 y 4: v0.3.0, paro por mAP y ensamble de criterios contra v0.4.0",B_l14_semillas_u,D3_l14_mapdeb_semillas_u,débiles,0.4491,0.4244,0.4730,-0.0064,-0.0172,0.0049,0.1430,Sí,resultados/P_comparacion_intervalos.csv
+"Rondas 3 y 4: v0.3.0, paro por mAP y ensamble de criterios contra v0.4.0",B_l14_semillas_u,D3_l14_mapdeb_semillas_u,F1 macro,0.6163,0.6044,0.6275,-0.0018,-0.0069,0.0034,0.2510,Sí,resultados/P_comparacion_intervalos.csv
+"Rondas 3 y 4: v0.3.0, paro por mAP y ensamble de criterios contra v0.4.0",D3_l14_map_semillas_u,D3_l14_mapdeb_semillas_u,Misterio,0.3638,0.3198,0.4082,-0.0044,-0.0168,0.0069,0.2300,Sí,resultados/P_comparacion_intervalos.csv
+"Rondas 3 y 4: v0.3.0, paro por mAP y ensamble de criterios contra v0.4.0",D3_l14_map_semillas_u,D3_l14_mapdeb_semillas_u,Historia,0.4693,0.4134,0.5243,-0.0088,-0.0301,0.0112,0.2045,Sí,resultados/P_comparacion_intervalos.csv
+"Rondas 3 y 4: v0.3.0, paro por mAP y ensamble de criterios contra v0.4.0",D3_l14_map_semillas_u,D3_l14_mapdeb_semillas_u,Fantasía,0.4870,0.4398,0.5338,0.0026,-0.0097,0.0166,0.6220,Sí,resultados/P_comparacion_intervalos.csv
+"Rondas 3 y 4: v0.3.0, paro por mAP y ensamble de criterios contra v0.4.0",D3_l14_map_semillas_u,D3_l14_mapdeb_semillas_u,Crimen,0.4880,0.4530,0.5227,-0.0036,-0.0143,0.0078,0.2705,Sí,resultados/P_comparacion_intervalos.csv
+"Rondas 3 y 4: v0.3.0, paro por mAP y ensamble de criterios contra v0.4.0",D3_l14_map_semillas_u,D3_l14_mapdeb_semillas_u,débiles,0.4520,0.4279,0.4759,-0.0036,-0.0106,0.0036,0.1740,Sí,resultados/P_comparacion_intervalos.csv
+"Rondas 3 y 4: v0.3.0, paro por mAP y ensamble de criterios contra v0.4.0",D3_l14_map_semillas_u,D3_l14_mapdeb_semillas_u,F1 macro,0.6186,0.6071,0.6300,0.0006,-0.0030,0.0044,0.6255,Sí,resultados/P_comparacion_intervalos.csv
+"Rondas 3 y 4: v0.3.0, paro por mAP y ensamble de criterios contra v0.4.0",P1e_criterios_u,D3_l14_mapdeb_semillas_u,Misterio,0.3575,0.3141,0.4023,-0.0107,-0.0292,0.0067,0.1190,Sí,resultados/P_comparacion_intervalos.csv
+"Rondas 3 y 4: v0.3.0, paro por mAP y ensamble de criterios contra v0.4.0",P1e_criterios_u,D3_l14_mapdeb_semillas_u,Historia,0.4662,0.4103,0.5228,-0.0119,-0.0345,0.0100,0.1480,Sí,resultados/P_comparacion_intervalos.csv
+"Rondas 3 y 4: v0.3.0, paro por mAP y ensamble de criterios contra v0.4.0",P1e_criterios_u,D3_l14_mapdeb_semillas_u,Fantasía,0.4919,0.4441,0.5374,0.0075,-0.0059,0.0208,0.8670,Sí,resultados/P_comparacion_intervalos.csv
+"Rondas 3 y 4: v0.3.0, paro por mAP y ensamble de criterios contra v0.4.0",P1e_criterios_u,D3_l14_mapdeb_semillas_u,Crimen,0.4838,0.4484,0.5182,-0.0078,-0.0193,0.0038,0.1095,Sí,resultados/P_comparacion_intervalos.csv
+"Rondas 3 y 4: v0.3.0, paro por mAP y ensamble de criterios contra v0.4.0",P1e_criterios_u,D3_l14_mapdeb_semillas_u,débiles,0.4499,0.4268,0.4745,-0.0057,-0.0133,0.0023,0.0890,Sí,resultados/P_comparacion_intervalos.csv
+"Rondas 3 y 4: v0.3.0, paro por mAP y ensamble de criterios contra v0.4.0",P1e_criterios_u,D3_l14_mapdeb_semillas_u,F1 macro,0.6171,0.6053,0.6282,-0.0009,-0.0050,0.0032,0.3330,Sí,resultados/P_comparacion_intervalos.csv
