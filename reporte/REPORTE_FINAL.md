@@ -81,7 +81,7 @@ decodificación con `no_repeat_ngram_size=3` y MBR de 8 muestras.
 2. **Películas específicas.** De los ~120 títulos revisados, faltaban 11. Quedaron 10 en el dataset
    (*Grave of the Fireflies*, *Blue Lock: Episode Nagi*, *Mononoke: Phantom in the Rain*, *The Fantastic
    4: First Steps*, *Pedro Páramo*, *Sujo*, *La Cocina*, *Harbin*, *Stree 2* y *Laapataa Ladies*, que en
-   TMDB se llama *Lost Ladies*). Falta *The Conjuring: Last Rites* (ver 5.4).
+   TMDB se llama *Lost Ladies*). *The Conjuring: Last Rites* no se agregó (se dejó fuera por decisión del equipo).
 3. **Películas nuevas por categoría** (con `scripts/descargar_tmdb.py`):
 
 | Categoría | Meta | Entraron | Por equipo (1 / 2 / 3 / 4) |
@@ -131,9 +131,8 @@ Crimen +107 %. Gráfica por equipo: `generos_por_equipo.png`.
 
 ### 5.4 Pendiente
 
-- *The Conjuring: Last Rites* (TMDB 1038392): falta bajarla. Con la API key de TMDB:
-  `python scripts/descargar_tmdb.py --ids 1038392` (la opción `--ids` se agregó para esto; manda la
-  película a la carpeta del equipo de su primer género).
+- Para agregar películas concretas en el futuro: `python scripts/descargar_tmdb.py --ids <id> ...`
+  (cada una va a la carpeta del equipo de su primer género).
 - Volver a correr `00_construir_dataset` en Colab con la rama ya integrada a main (las películas que ya
   estaban conservan su split).
 
