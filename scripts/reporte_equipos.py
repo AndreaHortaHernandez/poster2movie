@@ -91,7 +91,7 @@ def resumen_git(principal, salida):
                 texto = git("show", f"{ref}:{a}")
                 if texto:
                     dir_md.mkdir(parents=True, exist_ok=True)
-                    (dir_md / f"{rama}__{a}").write_text(texto, encoding="utf-8")
+                    (dir_md / f"{rama.replace('/', '_')}__{a}").write_text(texto, encoding="utf-8")
     escribir_csv(salida / "ramas.csv", filas)
     escribir_csv(salida / "commits.csv", commits)
     return filas, commits

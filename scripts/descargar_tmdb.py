@@ -8,6 +8,8 @@ Opciones útiles:
     --desde 2023-01-01        solo películas estrenadas desde esa fecha
     --idioma es               solo películas con idioma original español (cine mexicano/latino)
     --pais MX                 solo películas producidas en ese país
+    --ids 1038392 12477       baja esas películas por id de TMDB; cada una va a la carpeta
+                              del equipo de su primer género (no hace falta --equipo/--generos)
 
 Reglas que aplica automáticamente:
   * La película se asigna por su PRIMER género: solo se guarda si ese primer
@@ -80,6 +82,71 @@ def candidatos(s, args):
         pagina += 1
 
 
+EQUIPO_DE_GENERO = {
+    878: "equipo1", 28: "equipo1", 9648: "equipo1",
+    35: "equipo2", 16: "equipo2", 10751: "equipo2", 14: "equipo2", 12: "equipo2",
+    53: "equipo3", 27: "equipo3", 80: "equipo3", 10752: "equipo3", 37: "equipo3",
+    18: "equipo4", 10749: "equipo4", 36: "equipo4", 99: "equipo4",
+}
+
+
+def fila(d, generos, sinopsis, equipo):
+    return {
+        "id": d["id"],
+        "title": d.get("title", ""),
+        "genres": json.dumps([{"id": g["id"], "name": g["name"]} for g in generos]),
+        "overview": sinopsis,
+        "popularity": d.get("popularity", 0),
+        "release_date": d.get("release_date", ""),
+        "budget": d.get("budget", 0),
+        "revenue": d.get("revenue", 0),
+        "tagline": d.get("tagline") or "",
+        "original_language": d.get("original_language", ""),
+        "runtime": d.get("runtime") or 0,
+        "coleccion": coleccion(d),
+        "equipo": equipo,
+    }
+
+
+def por_ids(s, lista):
+    """Baja películas concretas por id; cada una va al equipo de su primer género."""
+    todos = ids_base() | ids_contribuciones()
+    agregadas = 0
+    for i in lista:
+        if i in todos:
+            print(f"{i}: ya está en el dataset, se salta")
+            continue
+        d = get(s, f"/movie/{i}", language="en-US")
+        # Quita Music y TV Movie, igual que el dataset (no son de ningún equipo).
+        generos = [g for g in (d.get("genres") or []) if g["id"] not in (10402, 10770)]
+        sinopsis = (d.get("overview") or "").strip()
+        if not generos or not d.get("poster_path") or len(sinopsis.split()) < MIN_PALABRAS_SINOPSIS:
+            print(f"{i} {d.get('title')}: sin géneros, cartel o sinopsis suficiente; se salta")
+            continue
+        equipo = EQUIPO_DE_GENERO[generos[0]["id"]]
+        generos = d["genres"]
+        img = s.get(IMG + d["poster_path"], timeout=60)
+        if img.status_code != 200:
+            print(f"{i}: no se pudo bajar el cartel")
+            continue
+        carpeta = CONTRIBUCIONES / equipo
+        (carpeta / "posters").mkdir(parents=True, exist_ok=True)
+        ruta_csv = carpeta / "metadata.csv"
+        nuevo = not ruta_csv.exists()
+        if not nuevo:
+            migrar_csv(s, ruta_csv)
+        (carpeta / "posters" / f"{d['id']}.jpg").write_bytes(img.content)
+        with open(ruta_csv, "a", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=COLUMNAS)
+            if nuevo:
+                w.writeheader()
+            w.writerow(fila(d, generos, sinopsis, equipo))
+        todos.add(i)
+        agregadas += 1
+        print(f"{d['id']} {d.get('title')} — {generos[0]['name']} -> {equipo}")
+    print(f"\nListo: {agregadas} películas nuevas. Ahora corre:  python scripts/validar.py")
+
+
 def coleccion(d):
     return (d.get("belongs_to_collection") or {}).get("id", "")
 
@@ -101,8 +168,9 @@ def migrar_csv(s, ruta_csv):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--equipo", required=True, choices=["equipo1", "equipo2", "equipo3", "equipo4"])
-    p.add_argument("--generos", required=True, type=int, nargs="+",
+    p.add_argument("--ids", type=int, nargs="+", help="ids de TMDB a bajar (ignora las demás opciones)")
+    p.add_argument("--equipo", choices=["equipo1", "equipo2", "equipo3", "equipo4"])
+    p.add_argument("--generos", type=int, nargs="+",
                    help="ids de TMDB de los géneros del equipo: " +
                         ", ".join(f"{k}={v}" for k, v in GENEROS_TMDB.items()))
     p.add_argument("--max", type=int, default=200, help="cuántas películas NUEVAS agregar en esta corrida")
@@ -112,6 +180,12 @@ def main():
     p.add_argument("--pais")
     p.add_argument("--min-votos", type=int, default=20)
     args = p.parse_args()
+
+    if args.ids:
+        por_ids(sesion_tmdb(), args.ids)
+        return
+    if not args.equipo or not args.generos:
+        p.error("faltan --equipo y --generos (o usa --ids)")
 
     for g in args.generos:
         if g not in GENEROS_TMDB:
@@ -154,21 +228,7 @@ def main():
             if img.status_code != 200:
                 continue
             (posters / f"{d['id']}.jpg").write_bytes(img.content)
-            w.writerow({
-                "id": d["id"],
-                "title": d.get("title", ""),
-                "genres": json.dumps([{"id": g["id"], "name": g["name"]} for g in generos]),
-                "overview": sinopsis,
-                "popularity": d.get("popularity", 0),
-                "release_date": d.get("release_date", ""),
-                "budget": d.get("budget", 0),
-                "revenue": d.get("revenue", 0),
-                "tagline": d.get("tagline") or "",
-                "original_language": d.get("original_language", ""),
-                "runtime": d.get("runtime") or 0,
-                "coleccion": coleccion(d),
-                "equipo": args.equipo,
-            })
+            w.writerow(fila(d, generos, sinopsis, args.equipo))
             f.flush()
             agregadas += 1
             print(f"[{agregadas}/{args.max}] {d['id']} {d.get('title')} — {generos[0]['name']}")
