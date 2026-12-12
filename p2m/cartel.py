@@ -65,18 +65,49 @@ class Cartelista:
         self.pipeline = AutoPipelineForText2Image.from_pretrained(modelo, torch_dtype=TIPO).to(DISPOSITIVO)
         self.pipeline.set_progress_bar_config(disable=True)
 
+    def _vae_en_tipo(self):
+        """SDXL pasa el VAE a float32 para decodificar y lo regresa a float16 al terminar. Si se acaba la
+        memoria a la mitad, se queda en float32 (o mezclado) y el siguiente cartel truena con
+        "Input type (c10::Half) and bias type (float) should be the same". Esto lo deja como debe estar."""
+        vae = self.pipeline.vae
+        if any(p.dtype != TIPO for p in vae.parameters()):
+            vae.to(dtype=TIPO)
+
+    def _correr_seguro(self, correr):
+        """Corre una generación; si se acaba la memoria, libera, arregla el VAE y la intenta otra vez por
+        mosaicos (menos memoria, diferencia visual mínima). Si tampoco cabe, deja el VAE bien y avisa."""
+        self._vae_en_tipo()
+        try:
+            return correr()
+        except torch.cuda.OutOfMemoryError:
+            self._vae_en_tipo()
+            torch.cuda.empty_cache()
+            self.pipeline.vae.enable_tiling()
+            try:
+                return correr()
+            finally:
+                self._vae_en_tipo()
+                torch.cuda.empty_cache()
+        finally:
+            self._vae_en_tipo()
+
     def generar(self, generos: list[str], resena: str, semilla: int = 0, titulo: str | None = None):
         """Cartel nuevo. Si se da `titulo`, se borran las letras falsas que inventa el modelo y se
         escribe el título (Rol 7). Sin título devuelve el cartel tal cual: así se evalúa, porque
         el CLIPScore y el clasificador miden la imagen sin texto encima."""
-        generador = torch.Generator(DISPOSITIVO).manual_seed(semilla)
-        imagen = self.pipeline(
-            prompt=instruccion(generos, resena),
-            width=ANCHO, height=ALTO,
-            num_inference_steps=PASOS,
-            guidance_scale=0.0,  # SD-Turbo se entrenó sin guía libre de clasificador
-            generator=generador,
-        ).images[0]
+        generador = torch.Generator(DISPOSITIVO)
+
+        def correr():
+            generador.manual_seed(semilla)  # misma semilla también si se reintenta
+            return self.pipeline(
+                prompt=instruccion(generos, resena),
+                width=ANCHO, height=ALTO,
+                num_inference_steps=PASOS,
+                guidance_scale=0.0,  # SD-Turbo se entrenó sin guía libre de clasificador
+                generator=generador,
+            ).images[0]
+
+        imagen = self._correr_seguro(correr)
         if titulo:
             from p2m.cartel_titulo import poner_titulo, quitar_letras
 
@@ -91,20 +122,17 @@ class Cartelista:
             self._i2i = AutoPipelineForImage2Image.from_pipe(self.pipeline)
             self._i2i.set_progress_bar_config(disable=True)
         grande = imagen.convert("RGB").resize(HIRES, Image.LANCZOS)
-        generador = torch.Generator(DISPOSITIVO).manual_seed(semilla)
+        generador = torch.Generator(DISPOSITIVO)
+
         def correr():
+            generador.manual_seed(semilla)
             return self._i2i(prompt=instruccion(generos, resena), image=grande, strength=HIRES_FUERZA,
                              num_inference_steps=HIRES_PASOS, guidance_scale=0.0, generator=generador).images[0]
 
         # El decodificador del VAE a 768x1152 es lo que más memoria pide. Con los tres modelos de la demo
         # en una T4 de 15 GB puede faltar poco: se libera la caché y, solo si aun así no cabe, se
         # decodifica por mosaicos (menos memoria, diferencia visual mínima).
+        # (el VAE es el mismo objeto en las dos pipelines, así que _correr_seguro también lo cuida aquí)
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
-        try:
-            return correr()
-        except torch.cuda.OutOfMemoryError:
-            torch.cuda.empty_cache()
-            self._i2i.vae.enable_tiling()
-            generador.manual_seed(semilla)
-            return correr()
+        return self._correr_seguro(correr)
