@@ -3,6 +3,13 @@ Demo de Poster2Movie con tema de cine: taquilla, sala de proyección, marquesina
 
     python -m p2m.demo_cine                    # en Colab imprime un link público (gradio.live)
     P2M_DEMO_SIMULADA=1 python -m p2m.demo_cine  # sin modelos ni GPU: solo para ver la interfaz
+    P2M_SIN_HIRES=0 python -m p2m.demo_cine      # con la segunda pasada del cartel (768x1152)
+
+Hecha para presentar: no debe tronar. Por eso, a diferencia de `p2m/demo.py`:
+  * La segunda pasada del cartel viene APAGADA: con los tres modelos finales no cabe bien en una T4
+    (F1 de género 0.575 sin ella contra 0.576 con ella; el cartel sale a 512x768).
+  * Si un paso se queda sin memoria, libera y lo reintenta en modo ligero (reseña sin MBR); si aun así
+    falla, muestra lo que sí salió con un aviso, en vez de un error.
 
 Usa los tres módulos tal cual (`Clasificador.predecir`, `Resenador.generar`, `Cartelista.generar`),
 igual que `p2m/demo.py`: si un equipo mejora su módulo, esta demo lo usa sin cambios. Si el
@@ -16,6 +23,7 @@ import random
 from pathlib import Path
 
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+os.environ.setdefault("P2M_SIN_HIRES", "1")  # ver arriba; P2M_SIN_HIRES=0 la prende
 
 import gradio as gr
 from PIL import Image, ImageEnhance, ImageFilter, ImageOps
@@ -93,6 +101,39 @@ VACIO_RESENA = ('<div class="guion vacia"><div class="rotulo">SINOPSIS · ESCENA
                 '<p>Aquí aparecerá la sinopsis que escriba el modelo.</p></div>')
 
 
+def _liberar():
+    import gc
+
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
+
+def _intentar(nombre, paso, ligero=None):
+    """Corre un paso; si falla, libera memoria y lo reintenta (en modo ligero si hay). None si no sale."""
+    for intento, funcion in enumerate([paso, ligero or paso]):
+        try:
+            return funcion()
+        except Exception as error:  # en la presentación nada debe tumbar la demo
+            print(f"[demo_cine] {nombre}, intento {intento + 1}: {type(error).__name__}: {error}")
+            _liberar()
+            if hasattr(cartelista, "_vae_en_tipo"):
+                try:
+                    cartelista._vae_en_tipo()
+                except Exception:
+                    pass
+    return None
+
+
+def _resena_sin_mbr(cartel, generos):
+    mbr = getattr(resenador, "mbr", 0)
+    resenador.mbr = 0  # solo la greedy: mucha menos memoria
+    try:
+        return resenador.generar(cartel, generos)
+    finally:
+        resenador.mbr = mbr
+
+
 def proyectar(cartel, semilla, titulo=""):
     if cartel is None:
         raise gr.Error("Primero sube un cartel en la taquilla.")
@@ -100,15 +141,30 @@ def proyectar(cartel, semilla, titulo=""):
     semilla = int(semilla or 0)
     if SIMULADA:
         generos, probs, resena, nuevo = _simular(cartel, semilla)
+        return html_generos(generos, probs), html_resena(resena), nuevo
+
+    clasificacion = _intentar("clasificador", lambda: clasificador.predecir(cartel))
+    if clasificacion is None:
+        gr.Warning("No se pudo clasificar este cartel; sigue sin géneros.")
+        generos, probs = [], {}
     else:
-        clasificacion = clasificador.predecir(cartel)
         generos, probs = clasificacion["generos"], clasificacion["probabilidades"]
-        resena = resenador.generar(cartel, generos)
-        if torch.cuda.is_available():
-            torch.cuda.empty_cache()
-        extra = {"titulo": (titulo or "").strip() or None} if ACEPTA_TITULO else {}
-        nuevo = cartelista.generar(generos, resena, semilla=semilla, **extra)
-    return html_generos(generos, probs), html_resena(resena), nuevo
+    _liberar()
+
+    resena = _intentar("reseña", lambda: resenador.generar(cartel, generos),
+                       ligero=lambda: _resena_sin_mbr(cartel, generos))
+    if resena is None:
+        gr.Warning("No se pudo escribir la sinopsis de este cartel.")
+    _liberar()
+
+    extra = {"titulo": (titulo or "").strip() or None} if ACEPTA_TITULO else {}
+    nuevo = _intentar("cartel", lambda: cartelista.generar(generos, resena or "A cinematic story.",
+                                                          semilla=semilla, **extra))
+    if nuevo is None:
+        gr.Warning("No se pudo generar el cartel nuevo. Prueba otra función (otra semilla).")
+    _liberar()
+    return (html_generos(generos, probs),
+            html_resena(resena) if resena else VACIO_RESENA, nuevo)
 
 
 def otra_version(cartel, semilla, titulo=""):
